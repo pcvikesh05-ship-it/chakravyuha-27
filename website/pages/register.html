@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Register | Chakravyuha ’27</title>
+<style>body{background:#0d0805;color:#eaddca;font:16px/1.5 sans-serif;max-width:560px;margin:auto;padding:20px}h1{color:#e8b866}input:not([type=checkbox]){width:100%;box-sizing:border-box;margin:6px 0;padding:10px;background:#170e08;color:inherit;border:1px solid #4a2a18;border-radius:8px}label{display:block}button{padding:12px 28px;border:0;border-radius:30px;background:#ffa84d;font-weight:700}.qr{width:170px;height:170px;border:2px dashed #8a5b2c;background:url(../assets/qr/payment/qr-pay.png) center/contain no-repeat}</style></head><body>
+<h1>Register</h1><form id="f">
+<input name="name" placeholder="Your name" required><input name="email" type="email" placeholder="Email" required>
+<input name="phone" placeholder="10-digit phone" pattern="\d{10}" required><input name="college" placeholder="College" required>
+<input name="members" placeholder="Other team members, comma separated">
+<h3>Events (one day per pass)</h3><div id="ev"></div><h3 id="total"></h3>
+<p>Pay by UPI, then enter the UTR number.</p><div class="qr"></div>
+<input name="utr" placeholder="12-digit UTR" pattern="\d{12}" required><button>Submit</button><p id="msg" role="status"></p></form>
+<script>
+const API=''; // paste your Apps Script web app URL here
+const E={'Hands-on Robotics Workshop':[350,1],'COE EV & HV Workshop':[350,1],'Bosch Industry Workshop':[500,1],'Line Follower':[800,0],'Robo Race':[1000,0],'Robo Soccer':[1000,0],'Project Expo':[350,1,'FN'],'FUSION FORGE':[350,1,'FN'],'Idea Pitch':[350,1,'FN'],'Memory Master':[250,1,'FN'],'Word Rush':[250,1,'FN'],'Quiz to Bid':[350,1,'AN'],'Riddle Circuit Build':[350,1,'AN'],'IPL Auction':[250,1,'AN'],'Lyric Decode':[250,1,'AN']};
+ev.innerHTML=Object.keys(E).map(n=>`<label><input type="checkbox" value="${n}"> ${n} (₹${E[n][0]}) <small></small></label>`).join('');
+const mem=()=>f.members.value.split(',').map(x=>x.trim()).filter(Boolean),picked=()=>[...ev.querySelectorAll(':checked')].map(x=>x.value);
+f.oninput=()=>{const p=picked(),n=mem().length+1,s=p.map(e=>E[e][2]);let b=p.reduce((t,e)=>t+E[e][0]*(E[e][1]?n:1),0);if(s.includes('FN')&&s.includes('AN'))b-=50*n;total.textContent=`Pay ₹${b} (incl. 18% GST)`};
+if(API)fetch(API).then(r=>r.json()).then(d=>ev.querySelectorAll('input').forEach(i=>{if(i.value in d.left){i.parentNode.querySelector('small').textContent=d.left[i.value]+' left';i.disabled=!d.left[i.value]}})).catch(()=>{});
+f.onsubmit=async e=>{e.preventDefault();if(!API){msg.textContent='Backend URL not set yet.';return}const btn=f.querySelector('button');btn.disabled=true;msg.textContent='Submitting…';
+try{const d=Object.fromEntries(new FormData(f));d.members=mem();d.events=picked();const r=await(await fetch(API,{method:'POST',body:JSON.stringify(d)})).json();msg.textContent=r.ok?`Received. ID ${r.id}, amount ₹${r.amount}. Your pass is emailed after payment verification.`:r.error;if(r.ok)f.reset()}catch{msg.textContent='Could not confirm. Contact support before submitting again.'}btn.disabled=false};
+</script></body></html>
